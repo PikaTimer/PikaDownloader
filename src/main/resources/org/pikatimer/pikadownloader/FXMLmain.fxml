@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Accordion?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ChoiceBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.control.Spinner?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.VBox?>
@@ -31,6 +34,7 @@
       <HBox alignment="CENTER_RIGHT" maxWidth="1.7976931348623157E308" spacing="4.0" VBox.vgrow="NEVER">
          <children>
             <Button fx:id="addLocalButton" mnemonicParsing="false" text="Add Local Reader..." />
+            <Button fx:id="addRemoteButton" managed="false" mnemonicParsing="false" text="Add Remote Reader..." visible="false" />
             <Pane maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" />
             <Button fx:id="reviewReadsButton" mnemonicParsing="false" text="Review Reads..." />
          </children>
@@ -38,7 +42,7 @@
             <Insets bottom="2.0" left="2.0" right="2.0" top="2.0" />
          </padding>
       </HBox>
-    <TitledPane animated="false" text="Output Settings" VBox.vgrow="NEVER">
+    <TitledPane fx:id="outputSettingsTitledPane" animated="false" text="Output Settings" VBox.vgrow="NEVER">
          <content>
             <VBox spacing="4.0">
                <children>
@@ -72,12 +76,44 @@
                      <children>
                         <Button fx:id="setupChipBibButton" mnemonicParsing="false" text="Setup Chip -&gt; Bib" />
                         <Pane maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" />
-                        <ToggleSwitch fx:id="customBibMapToggleSwitch" maxWidth="1.7976931348623157E308" text="Use Bib -&gt; Chip Map" />
+                        <ToggleSwitch fx:id="customBibMapToggleSwitch" maxWidth="1.7976931348623157E308" prefHeight="24.0" prefWidth="189.0" text="Use Chip -&gt; Bib Map" />
+                     </children>
+                     <VBox.margin>
+                        <Insets top="12.0" />
+                     </VBox.margin>
+                  </HBox>
+                  <HBox alignment="CENTER_RIGHT" maxWidth="1.7976931348623157E308">
+                     <children>
+                        <ToggleSwitch fx:id="mappedChipsOnlyToggleSwitch" prefHeight="24.0" prefWidth="230.0" text="Only Output Mapped Chips" HBox.hgrow="ALWAYS" />
+                     </children>
+                  </HBox>
+                  <HBox alignment="CENTER_RIGHT" maxWidth="1.7976931348623157E308" spacing="4.0">
+                     <children>
+                        <ToggleSwitch fx:id="tzOverrideToggleSwitch" minWidth="-Infinity" prefWidth="219.0" text="Override Timezone Offset" HBox.hgrow="ALWAYS">
+                           <HBox.margin>
+                              <Insets top="12.0" />
+                           </HBox.margin></ToggleSwitch>
                      </children>
                      <VBox.margin>
                         <Insets top="4.0" />
                      </VBox.margin>
                   </HBox>
+                  <HBox alignment="CENTER_RIGHT">
+                     <children>
+                        <Label minWidth="-Infinity" text="UTC" />
+                        <Spinner fx:id="tzHourSpinner" minWidth="-Infinity" prefWidth="75.0" />
+                        <Label minWidth="-Infinity" text=":" />
+                        <Spinner fx:id="tzMinuteSpinner" minWidth="-Infinity" prefWidth="70.0">
+                           <HBox.margin>
+                              <Insets />
+                           </HBox.margin></Spinner>
+                     </children>
+                  </HBox>
+                  <Label fx:id="bibWarningLabel" managed="false" maxWidth="1.7976931348623157E308" minHeight="-Infinity" prefWidth="0.0" styleClass="warning-label" text="The output format includes the bib, but no Chip -&gt; Bib map is in use. The chip number will be written in place of the bib." visible="false" wrapText="true">
+                     <VBox.margin>
+                        <Insets top="4.0" />
+                     </VBox.margin>
+                  </Label>
                </children>
             </VBox>
          </content>
@@ -85,39 +121,58 @@
             <Font size="16.0" />
          </font>
       </TitledPane>
-      <Accordion focusTraversable="false" managed="false" visible="false" VBox.vgrow="NEVER">
-        <panes>
-          <TitledPane animated="false" expanded="false" text="Remote Settings">
-               <content>
-                  <VBox>
+      <TitledPane fx:id="readAlertsTitledPane" animated="false" collapsible="false" text="Read Alerts" VBox.vgrow="NEVER">
+         <content>
+            <HBox alignment="CENTER_LEFT" spacing="5.0">
+               <children>
+                  <ToggleButton fx:id="alertMuteToggleButton" minWidth="-Infinity" mnemonicParsing="false" prefWidth="70.0" text="Mute" />
+                  <Label minWidth="-Infinity" text="Volume">
+                     <HBox.margin>
+                        <Insets left="5.0" />
+                     </HBox.margin>
+                  </Label>
+                  <Slider fx:id="alertVolumeSlider" blockIncrement="5.0" maxWidth="1.7976931348623157E308" value="50.0" HBox.hgrow="ALWAYS" />
+                  <Label fx:id="alertVolumeLabel" alignment="CENTER_RIGHT" minWidth="-Infinity" prefWidth="40.0" text="50%" />
+               </children>
+            </HBox>
+         </content>
+         <font>
+            <Font size="16.0" />
+         </font>
+      </TitledPane>
+      <TitledPane fx:id="remoteRelayTitledPane" animated="false" expanded="false" text="Remote Relay" VBox.vgrow="NEVER">
+         <content>
+            <VBox spacing="4.0">
+               <children>
+                  <HBox alignment="CENTER_LEFT" spacing="5.0">
                      <children>
-                        <HBox alignment="CENTER" maxHeight="1.7976931348623157E308" spacing="2.0">
-                           <children>
-                              <Label minWidth="-Infinity" prefWidth="60.0" text="Relay: " HBox.hgrow="NEVER" />
-                              <TextField fx:id="relayURLTextField" maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" />
-                              <Button fx:id="connectButton" mnemonicParsing="false" prefHeight="25.0" prefWidth="75.0" text="Connect" />
-                           </children>
-                        </HBox>
-                        <HBox alignment="CENTER" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" spacing="4.0" VBox.vgrow="NEVER">
-                           <children>
-                              <Label minHeight="-Infinity" minWidth="-Infinity" prefWidth="60.0" text="Status: " />
-                              <Label fx:id="statusLabel" maxWidth="1.7976931348623157E308" text="&lt;status&gt;" HBox.hgrow="ALWAYS" />
-                           </children>
-                           <VBox.margin>
-                              <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
-                           </VBox.margin>
-                        </HBox>
+                        <Label minWidth="-Infinity" prefWidth="90.0" text="Relay URL" />
+                        <TextField fx:id="relayURLTextField" maxWidth="1.7976931348623157E308" promptText="https://relay.example.com" HBox.hgrow="ALWAYS" />
                      </children>
-                  </VBox>
-               </content>
-               <font>
-                  <Font size="16.0" />
-               </font>
-            </TitledPane>
-        </panes>
-         <VBox.margin>
-            <Insets />
-         </VBox.margin>
-      </Accordion>
+                  </HBox>
+                  <HBox alignment="CENTER_LEFT" spacing="5.0">
+                     <children>
+                        <Label minWidth="-Infinity" prefWidth="90.0" text="API Key" />
+                        <TextField fx:id="relayKeyTextField" maxWidth="1.7976931348623157E308" promptText="Optional (secure mode)" HBox.hgrow="ALWAYS" />
+                     </children>
+                  </HBox>
+                  <HBox alignment="CENTER_LEFT" spacing="5.0">
+                     <children>
+                        <Label minWidth="-Infinity" prefWidth="90.0" text="API Secret" />
+                        <PasswordField fx:id="relaySecretField" maxWidth="1.7976931348623157E308" promptText="Optional (secure mode)" HBox.hgrow="ALWAYS" />
+                     </children>
+                  </HBox>
+                  <Label fx:id="relayStatusLabel" maxWidth="1.7976931348623157E308" minHeight="-Infinity" prefWidth="0.0" wrapText="true">
+                     <VBox.margin>
+                        <Insets top="2.0" />
+                     </VBox.margin>
+                  </Label>
+               </children>
+            </VBox>
+         </content>
+         <font>
+            <Font size="16.0" />
+         </font>
+      </TitledPane>
    </children>
 </VBox>

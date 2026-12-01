@@ -16,6 +16,7 @@
  */
 package org.pikatimer.pikadownloader;
 
+import java.util.Collection;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.StringProperty;
 import javafx.scene.layout.Pane;
@@ -27,8 +28,28 @@ import javafx.scene.layout.Pane;
 public interface Reader {
     public Pane getControlPane();
     
-    public StringProperty getReaderIDProperty();
+    //public StringProperty getReaderIDProperty();
     public StringProperty getReaderNameProperty();
     public StringProperty getOutputFileProperty();
     public BooleanProperty getOutputToFileProperty();
+
+    /**
+     * True when the reader is enabled, reachable and reporting that it is
+     * reading. Used to confirm quitting while reads are still coming in.
+     * Call on the FX thread.
+     */
+    public boolean isActivelyReading();
+
+    /**
+     * The time skew to add to each read when it is written out, in ms (0
+     * while it is off). Safe to call from any thread.
+     */
+    public long getTimeSkewMillis();
+
+    /**
+     * Every unique read from this reader this session (an unmodifiable,
+     * unordered view). Safe to iterate from any thread. Used to rewrite the
+     * output file (OutputProcessor.rewriteOutputFile).
+     */
+    public Collection<Read> getProcessedReads();
 }

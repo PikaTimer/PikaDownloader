@@ -34,3 +34,101 @@
 .progress-bar-error {
     -fx-accent: -fx-color-error;
 } */
+
+/* -------------------------------------------------------------
+   Reader profile ChoiceBox (localReaderCell.fxml)
+   Keep the profile name readable while it is disabled (reader is
+   reading). Modena fades both .choice-box:disabled and
+   .label:disabled to 40% opacity, so both need to be undone.
+   ------------------------------------------------------------- */
+.choice-box.profile-choice-box:disabled {
+    -fx-opacity: 1.0;
+}
+/* The ChoiceBox's text is an internal Label, which is also disabled and
+   gets Modena's .label:disabled fade on its own */
+.choice-box.profile-choice-box:disabled > .label {
+    -fx-opacity: 1.0;
+}
+/* Still hint that it can't be changed: fade just the arrow */
+.choice-box.profile-choice-box:disabled > .open-button > .arrow {
+    -fx-opacity: 0.3;
+}
+
+/* -------------------------------------------------------------
+   Invalid text fields (e.g. a bad output file name in a reader cell).
+   Matches the inline errorCSS used for the output directory field
+   in FXMLmainController.
+   ------------------------------------------------------------- */
+.text-field.invalid-field {
+    -fx-text-box-border: #FF0000;
+    -fx-focus-color: #FF0000;
+    -fx-control-inner-background: #FFF5F5;
+}
+
+/* -------------------------------------------------------------
+   A TitledPane with a problem: a reader cell (which also has an
+   inline copy in LocalReaderCellController) or the Output Settings
+   pane (output directory not set or not usable).
+   ------------------------------------------------------------- */
+.titled-pane.error-pane > .title {
+    -fx-background-color: #ffcccc;      /* Light red background */
+    -fx-border-color: #cc0000;          /* Dark red border */
+    -fx-border-width: 0 0 1 0;          /* Bottom border only */
+}
+.titled-pane.error-pane > .title > .text {
+    -fx-fill: #cc0000;
+}
+.titled-pane.error-pane > .title > .arrow-button > .arrow {
+    -fx-background-color: #cc0000;
+}
+/* The Output Settings and reader titles are graphics (built in
+   FXMLmainController and LocalReaderCellController, GRAPHIC_ONLY), so the
+   .text rule above does not reach them. The reader's status line holds
+   the reason for the error. */
+.titled-pane.error-pane > .title .output-title-label,
+.titled-pane.error-pane > .title .output-dir-label,
+.titled-pane.error-pane > .title .output-status-label,
+.titled-pane.error-pane > .title .reader-status-label {
+    -fx-text-fill: #cc0000;
+}
+
+/* -------------------------------------------------------------
+   A TitledPane with a warning (not yet an error): a remote reader
+   that has not been heard from for a while, or a relay that can't be
+   reached (RemoteReaderCellController), or the Remote Relay pane
+   when its check fails. Never set together with error-pane (this
+   block comes later, so it would win).
+   ------------------------------------------------------------- */
+.titled-pane.warning-pane > .title {
+    -fx-background-color: #fff2cc;      /* Light amber background */
+    -fx-border-color: #b37400;          /* Dark amber border */
+    -fx-border-width: 0 0 1 0;          /* Bottom border only */
+}
+.titled-pane.warning-pane > .title > .arrow-button > .arrow {
+    -fx-background-color: #b37400;
+}
+.titled-pane.warning-pane > .title .output-title-label,
+.titled-pane.warning-pane > .title .output-dir-label,
+.titled-pane.warning-pane > .title .output-status-label,
+.titled-pane.warning-pane > .title .reader-status-label {
+    -fx-text-fill: #8a5a00;
+}
+
+/* The small "Remote" tag in a remote reader's title */
+.label.remote-tag-label {
+    -fx-font-size: 0.8em;
+    -fx-text-fill: #555555;
+    -fx-border-color: #888888;
+    -fx-border-radius: 3;
+    -fx-padding: 0 3 0 3;
+}
+
+/* Warning text inside a pane (e.g. the Output Settings bib warning) */
+.label.warning-label {
+    -fx-text-fill: #cc0000;
+}
+
+/* Good news text (e.g. a PikaReader found at a manually entered address) */
+.label.ok-label {
+    -fx-text-fill: #00A37A;
+}
