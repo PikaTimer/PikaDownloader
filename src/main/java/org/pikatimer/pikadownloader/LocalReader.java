@@ -774,14 +774,17 @@ public class LocalReader implements Reader {
             return;
         }
 
-        Optional<RewindDialog.RewindRange> result = RewindDialog.show(null);
+        Optional<RewindDialog.RewindRange> result = RewindDialog.show(null, getTimeSkewMillis());
         if (result.isEmpty()) return;
 
         RewindDialog.RewindRange range = result.get();
         String readerName = readerNameProperty.getValueSafe();
-        String from = range.from().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
-        String to = range.to().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
-        logger.info("Rewind {} from {} to {}", readerName, from, to);
+        // The unit takes times on its own clock: take the skew back off
+        Duration skew = Duration.ofMillis(range.skewMillis());
+        String from = range.from().minus(skew).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+        String to = range.to().minus(skew).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+        if (skew.isZero()) logger.info("Rewind {} from {} to {}", readerName, from, to);
+        else logger.info("Rewind {} from {} to {} (adjusted for a skew of {})", readerName, from, to, TimeSkew.format(skew, true));
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(baseURL() + "/rewind/" + from + "/" + to))
