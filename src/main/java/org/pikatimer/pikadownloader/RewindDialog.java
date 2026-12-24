@@ -16,15 +16,19 @@
  */
 package org.pikatimer.pikadownloader;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
@@ -42,8 +46,18 @@ final class RewindDialog {
 
     private static final Logger logger = LoggerFactory.getLogger(RewindDialog.class);
 
-    /** A rewind range. Both ends are inclusive. */
-    record RewindRange(LocalDateTime from, LocalDateTime to) {}
+    /**
+     * A rewind range. Both ends are inclusive.
+     *
+     * @param from the From time, exactly as entered
+     * @param to the To time, exactly as entered
+     * @param skewMillis the time skew to subtract from both ends to get the
+     * range on the reader's clock, or 0 when not adjusting for the skew
+     */
+    record RewindRange(LocalDateTime from, LocalDateTime to, long skewMillis) {}
+
+    private static final DateTimeFormatter NOTE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter NOTE_FORMAT_MS = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
 
     private RewindDialog() {}
 
@@ -52,9 +66,12 @@ final class RewindDialog {
      *
      * @param extra more options to show below the times (e.g. where a remote
      * reader rewinds from), or null
+     * @param skewMillis the reader's time skew (Reader.getTimeSkewMillis(),
+     * 0 while it is off). When it is not 0 the dialog offers to adjust the
+     * range for it, so the times can be entered as they appear in the output.
      * @return the range, or empty if they cancelled
      */
-    static Optional<RewindRange> show(Node extra) {
+    static Optional<RewindRange> show(Node extra, long skewMillis) {
         Dialog<RewindRange> dialog = new Dialog<>();
         dialog.setTitle("Rewind");
         dialog.setHeaderText("Rewind timing data...");
@@ -83,8 +100,22 @@ final class RewindDialog {
         endHBox.getChildren().addAll(endLabel, endDate, endTime);
 
         rewindVBox.getChildren().addAll(startHBox, endHBox);
+        if (extra != null || skewMillis != 0) rewindVBox.setSpacing(2.0);
+
+        // Skew adjustment: output times are reader time + skew, so the
+        // reader's range is the entered range - skew
+        CheckBox skewCheckBox = new CheckBox("Adjust for the time skew ("
+                + TimeSkew.format(Duration.ofMillis(skewMillis), true) + ")");
+        Label skewNote = new Label();
+        skewNote.setStyle("-fx-font-size: 13px;");
+        if (skewMillis != 0) {
+            skewCheckBox.setSelected(true);
+            VBox skewVBox = new VBox(4, skewCheckBox, skewNote);
+            skewVBox.setPadding(new Insets(8, 0, 0, 0));
+            rewindVBox.getChildren().add(skewVBox);
+        }
+
         if (extra != null) {
-            rewindVBox.setSpacing(2.0);
             rewindVBox.getChildren().add(extra);
         }
         dialog.getDialogPane().setContent(rewindVBox);
@@ -104,13 +135,21 @@ final class RewindDialog {
                 LocalDateTime from = toDateTime(startDate.getValue(), startTime.getText());
                 LocalDateTime to = toDateTime(endDate.getValue(), endTime.getText());
                 ok = !from.isAfter(to);
+                if (skewCheckBox.isSelected()) {
+                    Duration skew = Duration.ofMillis(skewMillis);
+                    skewNote.setText("Reader time: " + noteTime(from.minus(skew))
+                            + " to " + noteTime(to.minus(skew)));
+                }
             }
+            if (!skewCheckBox.isSelected()) skewNote.setText("Times are on the reader's clock");
+            else if (!ok) skewNote.setText("");
             allOK.set(ok);
         };
         startTime.textProperty().addListener(o -> validate.run());
         endTime.textProperty().addListener(o -> validate.run());
         startDate.valueProperty().addListener(o -> validate.run());
         endDate.valueProperty().addListener(o -> validate.run());
+        skewCheckBox.selectedProperty().addListener(o -> validate.run());
 
         //Default to event date / 00:00 for the start time, event date 23:59:00 for the end time
         startDate.setValue(LocalDate.now());
@@ -125,12 +164,18 @@ final class RewindDialog {
             if (dialogButton == rewindButtonType) {
                 return new RewindRange(
                         toDateTime(startDate.getValue(), startTime.getText()),
-                        toDateTime(endDate.getValue(), endTime.getText()));
+                        toDateTime(endDate.getValue(), endTime.getText()),
+                        skewCheckBox.isSelected() ? skewMillis : 0L);
             }
             return null;
         });
 
         return dialog.showAndWait();
+    }
+
+    // The time for the skew note, with milliseconds only when there are some
+    private static String noteTime(LocalDateTime t) {
+        return t.format(t.getNano() / 1_000_000 == 0 ? NOTE_FORMAT : NOTE_FORMAT_MS);
     }
 
     // Date + time of day (a duration from midnight, so 24:00:00 rolls over to the next day)

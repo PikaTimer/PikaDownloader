@@ -506,13 +506,17 @@ public class RemoteReader implements Reader {
         VBox extra = new VBox(4, new Label("Rewind:"), fromRelay, fromReader, sourceNote, zoneNote);
         extra.setPadding(new Insets(8, 0, 0, 0));
 
-        Optional<RewindDialog.RewindRange> result = RewindDialog.show(extra);
+        Optional<RewindDialog.RewindRange> result = RewindDialog.show(extra, getTimeSkewMillis());
         if (result.isEmpty()) return;
 
         RewindDialog.RewindRange range = result.get();
-        long fromMs = range.from().atZone(zone).toInstant().toEpochMilli();
+        // Reads are on the reader's clock: take the skew back off (in epoch
+        // ms, like Read.adjusted, so a DST change in the range can't shift it)
+        long skew = range.skewMillis();
+        long fromMs = range.from().atZone(zone).toInstant().toEpochMilli() - skew;
         // The To time is inclusive, the relay's range is not
-        long toMs = range.to().atZone(zone).toInstant().toEpochMilli() + 1;
+        long toMs = range.to().atZone(zone).toInstant().toEpochMilli() + 1 - skew;
+        if (skew != 0) logger.info("Rewind {}: adjusted for a skew of {}", readerName, TimeSkew.format(java.time.Duration.ofMillis(skew), true));
 
         if (fromReader.isSelected()) {
             rewindFromReader(readerName, fromMs, toMs);
